@@ -127,14 +127,31 @@ export default function Chat() {
         <CardContent className="flex-1 p-4">
           <ScrollArea className="h-full pr-4">
             <div className="space-y-4">
-              {filteredMessages.map((msg) => (
-                <div key={msg.id} className="rounded-lg bg-muted p-3">
-                  <p>{msg.content}</p>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    {formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}
-                  </p>
-                </div>
-              ))}
+              {filteredMessages.map((msg) => {
+                  const distance = position
+                    ? calculateDistance(
+                        position.coords.latitude,
+                        position.coords.longitude,
+                        Number(msg.latitude),
+                        Number(msg.longitude)
+                      ).toFixed(1)
+                    : null;
+
+                  return (
+                    <div key={msg.id} className="rounded-lg bg-muted p-3">
+                      <p>{msg.content}</p>
+                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                        <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
+                        {distance && (
+                          <>
+                            <span>•</span>
+                            <span>{distance}km away</span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
               <div ref={scrollRef} />
             </div>
           </ScrollArea>
