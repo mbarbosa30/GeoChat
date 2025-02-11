@@ -50,12 +50,13 @@ export default function Chat() {
     return () => ws.close();
   }, []);
 
-  // Scroll to bottom whenever messages change
+  // Update the useEffect for scroll behavior
   useEffect(() => {
     if (scrollAreaRef.current) {
-      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+      const scrollArea = scrollAreaRef.current;
+      scrollArea.scrollTop = scrollArea.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, radius]); // Add radius as a dependency to trigger scroll on radius change
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
