@@ -21,7 +21,7 @@ export default function Chat() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
-  const scrollRef = useRef<HTMLDivElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -50,8 +50,11 @@ export default function Chat() {
     return () => ws.close();
   }, []);
 
+  // Scroll to bottom whenever messages change
   useEffect(() => {
-    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
+    if (scrollAreaRef.current) {
+      scrollAreaRef.current.scrollTop = scrollAreaRef.current.scrollHeight;
+    }
   }, [messages]);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -104,17 +107,18 @@ export default function Chat() {
     setImagePreview(null);
   };
 
-  const filteredMessages = messages.filter((msg) => {
-    if (!position) return false;
-    const distance = calculateDistance(
-      position.coords.latitude,
-      position.coords.longitude,
-      Number(msg.latitude),
-      Number(msg.longitude)
-    );
-    return distance <= radius[0];
-  })
-  .sort((a, b) => Number(b.timestamp) - Number(a.timestamp)); // Sort by timestamp, newest first
+  const filteredMessages = messages
+    .filter((msg) => {
+      if (!position) return false;
+      const distance = calculateDistance(
+        position.coords.latitude,
+        position.coords.longitude,
+        Number(msg.latitude),
+        Number(msg.longitude)
+      );
+      return distance <= radius[0];
+    })
+    .sort((a, b) => Number(b.timestamp) - Number(a.timestamp)); // Sort by timestamp, newest first
 
   if (error) {
     return (
@@ -163,9 +167,9 @@ export default function Chat() {
 
       <Card className="min-h-[75vh] flex flex-col relative pb-32">
         <CardContent className="flex-1 p-4">
-          <ScrollArea className="h-full pr-4">
+          <ScrollArea ref={scrollAreaRef} className="h-full pr-4">
             <div className="space-y-4 py-2">
-              {filteredMessages.map((msg) => {
+              {[...filteredMessages].reverse().map((msg) => {
                 const distance = position
                   ? calculateDistance(
                       position.coords.latitude,
@@ -199,7 +203,6 @@ export default function Chat() {
                   </div>
                 );
               })}
-              <div ref={scrollRef} />
             </div>
           </ScrollArea>
         </CardContent>
