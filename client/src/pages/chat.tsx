@@ -151,10 +151,6 @@ export default function Chat() {
     <div className="container mx-auto max-w-2xl p-4">
       <div className="fixed top-0 left-0 right-0 bg-background z-10">
         <div className="container mx-auto max-w-2xl p-4 space-y-4">
-          <div className="flex items-center justify-center gap-2">
-            <MapPin className="h-6 w-6 text-primary" />
-          </div>
-
           <Card>
             <CardContent className="pt-6">
               <div className="space-y-2">
@@ -183,9 +179,9 @@ export default function Chat() {
       <div className="mt-[200px]">
         <Card className="min-h-[75vh] flex flex-col relative pb-32">
           <CardContent className="flex-1 p-4">
-            <ScrollArea 
-              ref={scrollAreaRef} 
-              className="h-full pr-4" 
+            <ScrollArea
+              ref={scrollAreaRef}
+              className="h-full pr-4"
               onScroll={handleScroll}
             >
               <div className="space-y-4 py-2">
