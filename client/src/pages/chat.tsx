@@ -113,7 +113,8 @@ export default function Chat() {
       Number(msg.longitude)
     );
     return distance <= radius[0];
-  });
+  })
+  .sort((a, b) => Number(b.timestamp) - Number(a.timestamp)); // Sort by timestamp, newest first
 
   if (error) {
     return (
