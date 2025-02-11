@@ -9,7 +9,7 @@ import { createWebSocket } from "@/lib/websocket";
 import { getCurrentPosition } from "@/lib/geolocation";
 import { calculateDistance, convertImageToBase64 } from "@/lib/utils";
 import { Message } from "@shared/schema";
-import { AlertCircle, Send, MapPin, Image as ImageIcon, X } from "lucide-react";
+import { AlertCircle, Send, MapPin, Image as ImageIcon, X, ArrowDown } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export default function Chat() {
@@ -20,9 +20,21 @@ export default function Chat() {
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [showScrollButton, setShowScrollButton] = useState(false);
   const wsRef = useRef<WebSocket | null>(null);
-  const scrollAreaRef = useRef<HTMLDivElement>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollAreaRef = useRef<HTMLDivElement>(null);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLDivElement;
+    const isScrolledUp = target.scrollTop < target.scrollHeight - target.clientHeight - 100;
+    setShowScrollButton(isScrolledUp);
+  };
 
   useEffect(() => {
     getCurrentPosition()
@@ -37,9 +49,11 @@ export default function Chat() {
       switch (data.type) {
         case "message":
           setMessages((prev) => [...prev, data.message]);
+          scrollToBottom();
           break;
         case "history":
           setMessages(data.messages);
+          scrollToBottom();
           break;
         case "error":
           toast({ title: "Error", description: data.message, variant: "destructive" });
@@ -50,13 +64,10 @@ export default function Chat() {
     return () => ws.close();
   }, []);
 
-  // Update the useEffect for scroll behavior
+  // Scroll to bottom when radius changes
   useEffect(() => {
-    if (scrollAreaRef.current) {
-      const scrollArea = scrollAreaRef.current;
-      scrollArea.scrollTop = scrollArea.scrollHeight;
-    }
-  }, [messages, radius]); // Add radius as a dependency to trigger scroll on radius change
+    scrollToBottom();
+  }, [radius]);
 
   const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -168,7 +179,11 @@ export default function Chat() {
 
       <Card className="min-h-[75vh] flex flex-col relative pb-32">
         <CardContent className="flex-1 p-4">
-          <ScrollArea ref={scrollAreaRef} className="h-full pr-4">
+          <ScrollArea 
+            ref={scrollAreaRef} 
+            className="h-full pr-4" 
+            onScroll={handleScroll}
+          >
             <div className="space-y-4 py-2">
               {[...filteredMessages].reverse().map((msg) => {
                 const distance = position
@@ -204,8 +219,19 @@ export default function Chat() {
                   </div>
                 );
               })}
+              <div ref={messagesEndRef} />
             </div>
           </ScrollArea>
+          {showScrollButton && (
+            <Button
+              variant="outline"
+              size="icon"
+              className="fixed bottom-36 right-6 rounded-full shadow-lg"
+              onClick={scrollToBottom}
+            >
+              <ArrowDown className="h-4 w-4" />
+            </Button>
+          )}
         </CardContent>
         <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2 max-w-2xl mx-auto">
           {imagePreview && (
