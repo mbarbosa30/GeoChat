@@ -15,7 +15,7 @@ import { formatDistanceToNow } from "date-fns";
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
-  const [radius, setRadius] = useState([10]);
+  const [radius, setRadius] = useState([100]); // Default to 100km
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
@@ -26,19 +26,33 @@ export default function Chat() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
+  // Function to find the minimum radius needed to show at least one message
+  const findMinimumRadius = () => {
+    if (!position || messages.length === 0) return 100; // Default to 100km if no position or messages
 
-  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    const target = event.target as HTMLDivElement;
-    const isScrolledUp = target.scrollTop < target.scrollHeight - target.clientHeight - 100;
-    setShowScrollButton(isScrolledUp);
+    const distances = messages.map(msg =>
+      calculateDistance(
+        position.coords.latitude,
+        position.coords.longitude,
+        Number(msg.latitude),
+        Number(msg.longitude)
+      )
+    );
+
+    const minDistance = Math.min(...distances);
+    return Math.max(100, Math.ceil(minDistance)); // Return at least 100km or the distance to nearest message
   };
 
   useEffect(() => {
     getCurrentPosition()
-      .then(setPosition)
+      .then(pos => {
+        setPosition(pos);
+        // After getting position, if we have messages, adjust radius if needed
+        if (messages.length > 0) {
+          const minRadius = findMinimumRadius();
+          setRadius([minRadius]);
+        }
+      })
       .catch((err) => setError("Please enable location access to use the chat"));
 
     const ws = createWebSocket();
@@ -48,11 +62,24 @@ export default function Chat() {
       const data = JSON.parse(event.data);
       switch (data.type) {
         case "message":
-          setMessages((prev) => [...prev, data.message]);
+          setMessages(prev => {
+            const newMessages = [...prev, data.message];
+            // Adjust radius if this is the first message or if it's closer than current radius
+            if (position && (prev.length === 0 || radius[0] < findMinimumRadius())) {
+              const minRadius = findMinimumRadius();
+              setRadius([minRadius]);
+            }
+            return newMessages;
+          });
           scrollToBottom();
           break;
         case "history":
           setMessages(data.messages);
+          // After receiving message history, adjust radius if needed
+          if (position) {
+            const minRadius = findMinimumRadius();
+            setRadius([minRadius]);
+          }
           scrollToBottom();
           break;
         case "error":
@@ -63,6 +90,16 @@ export default function Chat() {
 
     return () => ws.close();
   }, []);
+
+  const scrollToBottom = () => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  };
+
+  const handleScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLDivElement;
+    const isScrolledUp = target.scrollTop < target.scrollHeight - target.clientHeight - 100;
+    setShowScrollButton(isScrolledUp);
+  };
 
   // Scroll to bottom when radius changes
   useEffect(() => {
@@ -166,7 +203,7 @@ export default function Chat() {
                 <Slider
                   value={radius}
                   onValueChange={setRadius}
-                  max={10000}
+                  max={1000}
                   min={1}
                   step={1}
                 />
