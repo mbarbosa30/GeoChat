@@ -10,6 +10,7 @@ import { getCurrentPosition } from "@/lib/geolocation";
 import { calculateDistance } from "@/lib/utils";
 import { Message } from "@shared/schema";
 import { AlertCircle, Send, MapPin } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
 
 export default function Chat() {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -125,7 +126,7 @@ export default function Chat() {
                 <div key={msg.id} className="rounded-lg bg-muted p-3">
                   <p>{msg.content}</p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(Number(msg.timestamp)).toLocaleTimeString()}
+                    {formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}
                   </p>
                 </div>
               ))}
