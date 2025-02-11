@@ -8,11 +8,13 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { createWebSocket } from "@/lib/websocket";
 import { getCurrentPosition } from "@/lib/geolocation";
 import { calculateDistance, convertImageToBase64 } from "@/lib/utils";
+import { getNearbyPlaces, getLocationContext, type Place } from "@/lib/goat";
 import { Message } from "@shared/schema";
 import { AlertCircle, Send, MapPin, Image as ImageIcon, X, ArrowDown } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export default function Chat() {
+  // Existing state variables
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState("");
   const [radius, setRadius] = useState([100]); // Default to 100km
@@ -21,27 +23,41 @@ export default function Chat() {
   const [selectedImage, setSelectedImage] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [showScrollButton, setShowScrollButton] = useState(false);
+
+  // New state variables for GOAT integration
+  const [nearbyPlaces, setNearbyPlaces] = useState<Place[]>([]);
+  const [locationContext, setLocationContext] = useState<string>('');
+
+  // Existing refs
   const wsRef = useRef<WebSocket | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const scrollAreaRef = useRef<HTMLDivElement>(null);
 
-  // Function to find the minimum radius needed to show at least one message
-  const findMinimumRadius = () => {
-    if (!position || messages.length === 0) return 100; // Default to 100km if no position or messages
-
-    const distances = messages.map(msg =>
-      calculateDistance(
-        position.coords.latitude,
-        position.coords.longitude,
-        Number(msg.latitude),
-        Number(msg.longitude)
-      )
+  // Function to update nearby places
+  const updateNearbyPlaces = async () => {
+    if (!position) return;
+    const places = await getNearbyPlaces(
+      position.coords.latitude,
+      position.coords.longitude,
+      radius[0] * 1000 // Convert km to meters
     );
-
-    const minDistance = Math.min(...distances);
-    return Math.max(100, Math.ceil(minDistance)); // Return at least 100km or the distance to nearest message
+    setNearbyPlaces(places);
   };
+
+  // Update location context when position changes
+  useEffect(() => {
+    if (position) {
+      getLocationContext(position.coords.latitude, position.coords.longitude)
+        .then(setLocationContext);
+      updateNearbyPlaces();
+    }
+  }, [position]);
+
+  // Update nearby places when radius changes
+  useEffect(() => {
+    updateNearbyPlaces();
+  }, [radius]);
 
   useEffect(() => {
     getCurrentPosition()
@@ -90,6 +106,23 @@ export default function Chat() {
 
     return () => ws.close();
   }, []);
+
+  // Function to find the minimum radius needed to show at least one message
+  const findMinimumRadius = () => {
+    if (!position || messages.length === 0) return 100; // Default to 100km if no position or messages
+
+    const distances = messages.map(msg =>
+      calculateDistance(
+        position.coords.latitude,
+        position.coords.longitude,
+        Number(msg.latitude),
+        Number(msg.longitude)
+      )
+    );
+
+    const minDistance = Math.min(...distances);
+    return Math.max(100, Math.ceil(minDistance)); // Return at least 100km or the distance to nearest message
+  };
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -190,13 +223,13 @@ export default function Chat() {
         <div className="container mx-auto max-w-2xl p-4 space-y-4">
           <Card>
             <CardContent className="pt-6">
-              <div className="space-y-2">
+              <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <label className="text-sm font-medium">Radius: {radius[0]}km</label>
                   <div className="flex items-center gap-2">
                     <MapPin className="h-4 w-4 text-muted-foreground" />
                     <span className="text-sm text-muted-foreground">
-                      {position ? "Location active" : "Detecting location..."}
+                      {locationContext || (position ? "Location active" : "Detecting location...")}
                     </span>
                   </div>
                 </div>
@@ -207,6 +240,28 @@ export default function Chat() {
                   min={1}
                   step={1}
                 />
+                {nearbyPlaces.length > 0 && (
+                  <div className="mt-4">
+                    <h3 className="text-sm font-medium mb-2">Nearby Places:</h3>
+                    <div className="flex gap-2 overflow-x-auto pb-2">
+                      {nearbyPlaces.map((place, index) => (
+                        <Button
+                          key={index}
+                          variant="outline"
+                          size="sm"
+                          className="whitespace-nowrap"
+                          onClick={() => {
+                            setInput(prev =>
+                              prev + (prev ? ' ' : '') + `Near ${place.name}`
+                            );
+                          }}
+                        >
+                          {place.name} ({(place.distance / 1000).toFixed(1)}km)
+                        </Button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </CardContent>
           </Card>
