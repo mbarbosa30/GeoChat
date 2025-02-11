@@ -104,7 +104,7 @@ export default function Chat() {
         <CardContent className="pt-6">
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">Message Radius: {radius[0]}km</label>
+              <label className="text-sm font-medium">Radius: {radius[0]}km</label>
               <div className="flex items-center gap-2">
                 <MapPin className="h-4 w-4 text-muted-foreground" />
                 <span className="text-sm text-muted-foreground">
@@ -115,7 +115,7 @@ export default function Chat() {
             <Slider
               value={radius}
               onValueChange={setRadius}
-              max={50}
+              max={100}
               min={1}
               step={1}
             />
