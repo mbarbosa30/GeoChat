@@ -11,7 +11,7 @@ const clientMessageSchema = z.object({
   content: z.string().min(1),
   latitude: z.number(),
   longitude: z.number(),
-  imageUrl: z.string().optional(),
+  imageUrl: z.string().nullable().optional(),
 });
 
 export function registerRoutes(app: Express): Server {
@@ -46,7 +46,7 @@ export function registerRoutes(app: Express): Server {
           latitude: validated.latitude.toString(),
           longitude: validated.longitude.toString(),
           timestamp: Date.now().toString(),
-          imageUrl: validated.imageUrl,
+          imageUrl: validated.imageUrl || null,
         });
 
         broadcastMessage({ type: "message", message });

@@ -75,7 +75,7 @@ export default function Chat() {
     e.preventDefault();
     if (!position || !input.trim() || !wsRef.current) return;
 
-    let imageUrl = null;
+    let imageUrl = undefined;
     if (selectedImage) {
       try {
         imageUrl = await convertImageToBase64(selectedImage);
@@ -95,7 +95,7 @@ export default function Chat() {
         content: input.trim(),
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
-        imageUrl,
+        ...(imageUrl ? { imageUrl } : {}),
       })
     );
 
