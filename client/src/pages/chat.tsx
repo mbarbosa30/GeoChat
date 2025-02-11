@@ -168,7 +168,7 @@ export default function Chat() {
                   onValueChange={setRadius}
                   max={1000}
                   min={1}
-                  step={10}
+                  step={1}
                 />
               </div>
             </CardContent>
