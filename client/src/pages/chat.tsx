@@ -153,7 +153,6 @@ export default function Chat() {
         <div className="container mx-auto max-w-2xl p-4 space-y-4">
           <div className="flex items-center justify-center gap-2">
             <MapPin className="h-6 w-6 text-primary" />
-            <h1 className="text-2xl font-bold text-primary">GeoChat</h1>
           </div>
 
           <Card>
