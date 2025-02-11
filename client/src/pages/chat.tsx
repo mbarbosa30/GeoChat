@@ -7,9 +7,9 @@ import { toast } from "@/hooks/use-toast";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { createWebSocket } from "@/lib/websocket";
 import { getCurrentPosition } from "@/lib/geolocation";
-import { calculateDistance } from "@/lib/utils";
+import { calculateDistance, convertImageToBase64 } from "@/lib/utils";
 import { Message } from "@shared/schema";
-import { AlertCircle, Send, MapPin } from "lucide-react";
+import { AlertCircle, Send, MapPin, Image as ImageIcon, X } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 
 export default function Chat() {
@@ -18,8 +18,11 @@ export default function Chat() {
   const [radius, setRadius] = useState([10]);
   const [position, setPosition] = useState<GeolocationPosition | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     getCurrentPosition()
@@ -51,9 +54,40 @@ export default function Chat() {
     scrollRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages]);
 
+  const handleImageSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        toast({
+          title: "Error",
+          description: "Image size should be less than 5MB",
+          variant: "destructive"
+        });
+        return;
+      }
+      setSelectedImage(file);
+      const preview = URL.createObjectURL(file);
+      setImagePreview(preview);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!position || !input.trim() || !wsRef.current) return;
+
+    let imageUrl = null;
+    if (selectedImage) {
+      try {
+        imageUrl = await convertImageToBase64(selectedImage);
+      } catch (err) {
+        toast({
+          title: "Error",
+          description: "Failed to process image",
+          variant: "destructive"
+        });
+        return;
+      }
+    }
 
     wsRef.current.send(
       JSON.stringify({
@@ -61,10 +95,13 @@ export default function Chat() {
         content: input.trim(),
         latitude: position.coords.latitude,
         longitude: position.coords.longitude,
+        imageUrl,
       })
     );
 
     setInput("");
+    setSelectedImage(null);
+    setImagePreview(null);
   };
 
   const filteredMessages = messages.filter((msg) => {
@@ -128,36 +165,79 @@ export default function Chat() {
           <ScrollArea className="h-full pr-4">
             <div className="space-y-4 py-2">
               {filteredMessages.map((msg) => {
-                  const distance = position
-                    ? calculateDistance(
-                        position.coords.latitude,
-                        position.coords.longitude,
-                        Number(msg.latitude),
-                        Number(msg.longitude)
-                      ).toFixed(1)
-                    : null;
+                const distance = position
+                  ? calculateDistance(
+                      position.coords.latitude,
+                      position.coords.longitude,
+                      Number(msg.latitude),
+                      Number(msg.longitude)
+                    ).toFixed(1)
+                  : null;
 
-                  return (
-                    <div key={msg.id} className="rounded-lg bg-muted p-3">
-                      <p className="text-sm md:text-base">{msg.content}</p>
-                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                        <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
-                        {distance && (
-                          <>
-                            <span>•</span>
-                            <span>{distance}km away</span>
-                          </>
-                        )}
+                return (
+                  <div key={msg.id} className="rounded-lg bg-muted p-3">
+                    <p className="text-sm md:text-base">{msg.content}</p>
+                    {msg.imageUrl && (
+                      <div className="mt-2">
+                        <img
+                          src={msg.imageUrl}
+                          alt="Message attachment"
+                          className="rounded-md max-h-60 object-contain"
+                        />
                       </div>
+                    )}
+                    <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                      <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
+                      {distance && (
+                        <>
+                          <span>•</span>
+                          <span>{distance}km away</span>
+                        </>
+                      )}
                     </div>
-                  );
-                })}
+                  </div>
+                );
+              })}
               <div ref={scrollRef} />
             </div>
           </ScrollArea>
         </CardContent>
-        <div className="p-4 border-t">
+        <div className="p-4 border-t space-y-2">
+          {imagePreview && (
+            <div className="relative w-20 h-20">
+              <img
+                src={imagePreview}
+                alt="Preview"
+                className="w-full h-full object-cover rounded-md"
+              />
+              <button
+                onClick={() => {
+                  setSelectedImage(null);
+                  setImagePreview(null);
+                }}
+                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="flex gap-2">
+            <input
+              type="file"
+              accept="image/*"
+              className="hidden"
+              ref={fileInputRef}
+              onChange={handleImageSelect}
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={!position}
+            >
+              <ImageIcon className="h-4 w-4" />
+            </Button>
             <Input
               value={input}
               onChange={(e) => setInput(e.target.value)}

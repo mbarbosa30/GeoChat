@@ -9,6 +9,7 @@ export const messages = pgTable("messages", {
   latitude: decimal("latitude", { precision: 10, scale: 7 }).notNull(),
   longitude: decimal("longitude", { precision: 10, scale: 7 }).notNull(),
   timestamp: decimal("timestamp", { precision: 13, scale: 0 }).notNull(),
+  imageUrl: text("image_url"),
 });
 
 export const insertMessageSchema = createInsertSchema(messages).omit({ id: true });
