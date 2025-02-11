@@ -161,7 +161,7 @@ export default function Chat() {
         </CardContent>
       </Card>
 
-      <Card className="h-[75vh] flex flex-col">
+      <Card className="min-h-[75vh] flex flex-col relative pb-32">
         <CardContent className="flex-1 p-4">
           <ScrollArea className="h-full pr-4">
             <div className="space-y-4 py-2">
@@ -203,7 +203,7 @@ export default function Chat() {
             </div>
           </ScrollArea>
         </CardContent>
-        <div className="p-4 border-t space-y-2">
+        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2 max-w-2xl mx-auto">
           {imagePreview && (
             <div className="relative w-20 h-20">
               <img
