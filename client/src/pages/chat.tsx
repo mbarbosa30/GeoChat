@@ -115,9 +115,9 @@ export default function Chat() {
             <Slider
               value={radius}
               onValueChange={setRadius}
-              max={100}
+              max={5000}
               min={1}
-              step={1}
+              step={10}
             />
           </div>
         </CardContent>
