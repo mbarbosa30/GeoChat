@@ -123,10 +123,10 @@ export default function Chat() {
         </CardContent>
       </Card>
 
-      <Card className="h-[60vh] flex flex-col">
+      <Card className="h-[75vh] flex flex-col">
         <CardContent className="flex-1 p-4">
           <ScrollArea className="h-full pr-4">
-            <div className="space-y-4">
+            <div className="space-y-4 py-2">
               {filteredMessages.map((msg) => {
                   const distance = position
                     ? calculateDistance(
@@ -139,8 +139,8 @@ export default function Chat() {
 
                   return (
                     <div key={msg.id} className="rounded-lg bg-muted p-3">
-                      <p>{msg.content}</p>
-                      <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
+                      <p className="text-sm md:text-base">{msg.content}</p>
+                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
                         <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
                         {distance && (
                           <>

@@ -4,6 +4,7 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { insertMessageSchema } from "@shared/schema";
 import { z } from "zod";
+import { log } from "./vite";
 
 const clientMessageSchema = z.object({
   type: z.literal("message"),
@@ -25,8 +26,13 @@ export function registerRoutes(app: Express): Server {
   }
 
   wss.on("connection", (ws) => {
+    log("WebSocket client connected");
+
     storage.getMessages().then((messages) => {
       ws.send(JSON.stringify({ type: "history", messages }));
+    }).catch(error => {
+      log(`Error fetching messages: ${error}`);
+      ws.send(JSON.stringify({ type: "error", message: "Failed to load message history" }));
     });
 
     ws.on("message", async (data) => {
@@ -43,8 +49,17 @@ export function registerRoutes(app: Express): Server {
 
         broadcastMessage({ type: "message", message });
       } catch (error) {
+        log(`Error processing message: ${error}`);
         ws.send(JSON.stringify({ type: "error", message: "Invalid message format" }));
       }
+    });
+
+    ws.on("error", (error) => {
+      log(`WebSocket error: ${error}`);
+    });
+
+    ws.on("close", () => {
+      log("WebSocket client disconnected");
     });
   });
 
