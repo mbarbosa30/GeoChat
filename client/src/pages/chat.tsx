@@ -1,0 +1,152 @@
+import { useEffect, useState, useRef } from "react";
+import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { toast } from "@/hooks/use-toast";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { createWebSocket } from "@/lib/websocket";
+import { getCurrentPosition } from "@/lib/geolocation";
+import { calculateDistance } from "@/lib/utils";
+import { Message } from "@shared/schema";
+import { AlertCircle, Send, MapPin } from "lucide-react";
+
+export default function Chat() {
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState("");
+  const [radius, setRadius] = useState([10]);
+  const [position, setPosition] = useState<GeolocationPosition | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const wsRef = useRef<WebSocket | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    getCurrentPosition()
+      .then(setPosition)
+      .catch((err) => setError("Please enable location access to use the chat"));
+
+    const ws = createWebSocket();
+    wsRef.current = ws;
+
+    ws.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      switch (data.type) {
+        case "message":
+          setMessages((prev) => [...prev, data.message]);
+          break;
+        case "history":
+          setMessages(data.messages);
+          break;
+        case "error":
+          toast({ title: "Error", description: data.message, variant: "destructive" });
+          break;
+      }
+    };
+
+    return () => ws.close();
+  }, []);
+
+  useEffect(() => {
+    scrollRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages]);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!position || !input.trim() || !wsRef.current) return;
+
+    wsRef.current.send(
+      JSON.stringify({
+        type: "message",
+        content: input.trim(),
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      })
+    );
+
+    setInput("");
+  };
+
+  const filteredMessages = messages.filter((msg) => {
+    if (!position) return false;
+    const distance = calculateDistance(
+      position.coords.latitude,
+      position.coords.longitude,
+      Number(msg.latitude),
+      Number(msg.longitude)
+    );
+    return distance <= radius[0];
+  });
+
+  if (error) {
+    return (
+      <div className="flex min-h-screen items-center justify-center p-4">
+        <Card className="w-full max-w-md">
+          <CardContent className="pt-6">
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="h-5 w-5" />
+              <p>{error}</p>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="container mx-auto max-w-2xl p-4 space-y-4">
+      <Card>
+        <CardContent className="pt-6">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label className="text-sm font-medium">Message Radius: {radius[0]}km</label>
+              <div className="flex items-center gap-2">
+                <MapPin className="h-4 w-4 text-muted-foreground" />
+                <span className="text-sm text-muted-foreground">
+                  {position ? "Location active" : "Detecting location..."}
+                </span>
+              </div>
+            </div>
+            <Slider
+              value={radius}
+              onValueChange={setRadius}
+              max={50}
+              min={1}
+              step={1}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card className="h-[60vh] flex flex-col">
+        <CardContent className="flex-1 p-4">
+          <ScrollArea className="h-full pr-4">
+            <div className="space-y-4">
+              {filteredMessages.map((msg) => (
+                <div key={msg.id} className="rounded-lg bg-muted p-3">
+                  <p>{msg.content}</p>
+                  <p className="text-xs text-muted-foreground mt-1">
+                    {new Date(Number(msg.timestamp)).toLocaleTimeString()}
+                  </p>
+                </div>
+              ))}
+              <div ref={scrollRef} />
+            </div>
+          </ScrollArea>
+        </CardContent>
+        <div className="p-4 border-t">
+          <form onSubmit={handleSubmit} className="flex gap-2">
+            <Input
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder="Type a message..."
+              className="flex-1"
+            />
+            <Button type="submit" disabled={!position}>
+              <Send className="h-4 w-4" />
+            </Button>
+          </form>
+        </div>
+      </Card>
+    </div>
+  );
+}
