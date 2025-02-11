@@ -148,139 +148,145 @@ export default function Chat() {
   }
 
   return (
-    <div className="container mx-auto max-w-2xl p-4 space-y-4">
-      <div className="flex items-center justify-center gap-2 mb-6">
-        <MapPin className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-bold text-primary">GeoChat</h1>
+    <div className="container mx-auto max-w-2xl p-4">
+      <div className="fixed top-0 left-0 right-0 bg-background z-10">
+        <div className="container mx-auto max-w-2xl p-4 space-y-4">
+          <div className="flex items-center justify-center gap-2">
+            <MapPin className="h-6 w-6 text-primary" />
+            <h1 className="text-2xl font-bold text-primary">GeoChat</h1>
+          </div>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">Radius: {radius[0]}km</label>
+                  <div className="flex items-center gap-2">
+                    <MapPin className="h-4 w-4 text-muted-foreground" />
+                    <span className="text-sm text-muted-foreground">
+                      {position ? "Location active" : "Detecting location..."}
+                    </span>
+                  </div>
+                </div>
+                <Slider
+                  value={radius}
+                  onValueChange={setRadius}
+                  max={5000}
+                  min={1}
+                  step={100}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
-      <Card>
-        <CardContent className="pt-6">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <label className="text-sm font-medium">Radius: {radius[0]}km</label>
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                <span className="text-sm text-muted-foreground">
-                  {position ? "Location active" : "Detecting location..."}
-                </span>
-              </div>
-            </div>
-            <Slider
-              value={radius}
-              onValueChange={setRadius}
-              max={5000}
-              min={1}
-              step={100}
-            />
-          </div>
-        </CardContent>
-      </Card>
+      <div className="mt-[200px]">
+        <Card className="min-h-[75vh] flex flex-col relative pb-32">
+          <CardContent className="flex-1 p-4">
+            <ScrollArea 
+              ref={scrollAreaRef} 
+              className="h-full pr-4" 
+              onScroll={handleScroll}
+            >
+              <div className="space-y-4 py-2">
+                {[...filteredMessages].reverse().map((msg) => {
+                  const distance = position
+                    ? calculateDistance(
+                        position.coords.latitude,
+                        position.coords.longitude,
+                        Number(msg.latitude),
+                        Number(msg.longitude)
+                      ).toFixed(1)
+                    : null;
 
-      <Card className="min-h-[75vh] flex flex-col relative pb-32">
-        <CardContent className="flex-1 p-4">
-          <ScrollArea 
-            ref={scrollAreaRef} 
-            className="h-full pr-4" 
-            onScroll={handleScroll}
-          >
-            <div className="space-y-4 py-2">
-              {[...filteredMessages].reverse().map((msg) => {
-                const distance = position
-                  ? calculateDistance(
-                      position.coords.latitude,
-                      position.coords.longitude,
-                      Number(msg.latitude),
-                      Number(msg.longitude)
-                    ).toFixed(1)
-                  : null;
-
-                return (
-                  <div key={msg.id} className="rounded-lg bg-muted p-3">
-                    <p className="text-sm md:text-base">{msg.content}</p>
-                    {msg.imageUrl && (
-                      <div className="mt-2">
-                        <img
-                          src={msg.imageUrl}
-                          alt="Message attachment"
-                          className="rounded-md max-h-60 object-contain"
-                        />
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                      <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
-                      {distance && (
-                        <>
-                          <span>•</span>
-                          <span>{distance}km away</span>
-                        </>
+                  return (
+                    <div key={msg.id} className="rounded-lg bg-muted p-3">
+                      <p className="text-sm md:text-base">{msg.content}</p>
+                      {msg.imageUrl && (
+                        <div className="mt-2">
+                          <img
+                            src={msg.imageUrl}
+                            alt="Message attachment"
+                            className="rounded-md max-h-60 object-contain"
+                          />
+                        </div>
                       )}
+                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
+                        <span>{formatDistanceToNow(Number(msg.timestamp), { addSuffix: true })}</span>
+                        {distance && (
+                          <>
+                            <span>•</span>
+                            <span>{distance}km away</span>
+                          </>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-              <div ref={messagesEndRef} />
-            </div>
-          </ScrollArea>
-          {showScrollButton && (
-            <Button
-              variant="outline"
-              size="icon"
-              className="fixed bottom-36 right-6 rounded-full shadow-lg"
-              onClick={scrollToBottom}
-            >
-              <ArrowDown className="h-4 w-4" />
-            </Button>
-          )}
-        </CardContent>
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2 max-w-2xl mx-auto">
-          {imagePreview && (
-            <div className="relative w-20 h-20">
-              <img
-                src={imagePreview}
-                alt="Preview"
-                className="w-full h-full object-cover rounded-md"
-              />
-              <button
-                onClick={() => {
-                  setSelectedImage(null);
-                  setImagePreview(null);
-                }}
-                className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+                  );
+                })}
+                <div ref={messagesEndRef} />
+              </div>
+            </ScrollArea>
+            {showScrollButton && (
+              <Button
+                variant="outline"
+                size="icon"
+                className="fixed bottom-36 right-6 rounded-full shadow-lg"
+                onClick={scrollToBottom}
               >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-          <form onSubmit={handleSubmit} className="flex gap-2">
-            <input
-              type="file"
-              accept="image/*"
-              className="hidden"
-              ref={fileInputRef}
-              onChange={handleImageSelect}
-            />
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              onClick={() => fileInputRef.current?.click()}
-              disabled={!position}
-            >
-              <ImageIcon className="h-4 w-4" />
-            </Button>
-            <Input
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Type a message..."
-              className="flex-1"
-            />
-            <Button type="submit" disabled={!position}>
-              <Send className="h-4 w-4" />
-            </Button>
-          </form>
-        </div>
-      </Card>
+                <ArrowDown className="h-4 w-4" />
+              </Button>
+            )}
+          </CardContent>
+          <div className="fixed bottom-0 left-0 right-0 p-4 bg-background border-t space-y-2 max-w-2xl mx-auto">
+            {imagePreview && (
+              <div className="relative w-20 h-20">
+                <img
+                  src={imagePreview}
+                  alt="Preview"
+                  className="w-full h-full object-cover rounded-md"
+                />
+                <button
+                  onClick={() => {
+                    setSelectedImage(null);
+                    setImagePreview(null);
+                  }}
+                  className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full p-1"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+            <form onSubmit={handleSubmit} className="flex gap-2">
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={fileInputRef}
+                onChange={handleImageSelect}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={!position}
+              >
+                <ImageIcon className="h-4 w-4" />
+              </Button>
+              <Input
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                placeholder="Type a message..."
+                className="flex-1"
+              />
+              <Button type="submit" disabled={!position}>
+                <Send className="h-4 w-4" />
+              </Button>
+            </form>
+          </div>
+        </Card>
+      </div>
     </div>
   );
 }
