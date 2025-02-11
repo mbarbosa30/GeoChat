@@ -1,29 +1,23 @@
 import { messages, type Message, type InsertMessage } from "@shared/schema";
+import { db } from "./db";
 
 export interface IStorage {
   getMessages(): Promise<Message[]>;
   createMessage(message: InsertMessage): Promise<Message>;
 }
 
-export class MemStorage implements IStorage {
-  private messages: Message[];
-  private currentId: number;
-
-  constructor() {
-    this.messages = [];
-    this.currentId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getMessages(): Promise<Message[]> {
-    return this.messages;
+    return await db.select().from(messages);
   }
 
   async createMessage(insertMessage: InsertMessage): Promise<Message> {
-    const id = this.currentId++;
-    const message: Message = { ...insertMessage, id };
-    this.messages.push(message);
+    const [message] = await db
+      .insert(messages)
+      .values(insertMessage)
+      .returning();
     return message;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

@@ -33,12 +33,12 @@ export function registerRoutes(app: Express): Server {
       try {
         const parsed = JSON.parse(data.toString());
         const validated = clientMessageSchema.parse(parsed);
-        
+
         const message = await storage.createMessage({
           content: validated.content,
-          latitude: validated.latitude,
-          longitude: validated.longitude,
-          timestamp: Date.now(),
+          latitude: validated.latitude.toString(),
+          longitude: validated.longitude.toString(),
+          timestamp: Date.now().toString(),
         });
 
         broadcastMessage({ type: "message", message });
