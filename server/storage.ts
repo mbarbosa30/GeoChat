@@ -15,7 +15,8 @@ export class DatabaseStorage implements IStorage {
       .where(
         and(
           not(like(messages.content, 'Street art in Miami is incredible%')),
-          not(like(messages.content, 'Beautiful sunrise over the lake%'))
+          not(like(messages.content, 'Beautiful sunrise over the lake%')),
+          not(like(messages.content, 'Amazing view from Empire State Building%'))
         )
       );
   }
