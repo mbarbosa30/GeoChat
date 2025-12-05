@@ -5,7 +5,9 @@ type WebSocketMessage =
   | { type: "history"; messages: Message[] }
   | { type: "error"; message: string };
 
-export function createWebSocket() {
+export type { WebSocketMessage };
+
+export function createWebSocket(onReconnect?: (ws: WebSocket) => void): WebSocket {
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
   const wsUrl = `${protocol}//${window.location.host}/ws`;
 
@@ -24,7 +26,10 @@ export function createWebSocket() {
     // Attempt to reconnect after 5 seconds
     setTimeout(() => {
       console.log("Attempting to reconnect...");
-      createWebSocket();
+      const newWs = createWebSocket(onReconnect);
+      if (onReconnect) {
+        onReconnect(newWs);
+      }
     }, 5000);
   });
 

@@ -42,10 +42,16 @@ export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
   const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
 
-  // Add sample messages to database
-  Promise.all(sampleMessages.map(msg => storage.createMessage(msg)))
-    .then(() => log("Sample messages added successfully"))
-    .catch(error => log(`Error adding sample messages: ${error}`));
+  // Only add sample messages if database is empty
+  storage.getMessages().then(existingMessages => {
+    if (existingMessages.length === 0) {
+      Promise.all(sampleMessages.map(msg => storage.createMessage(msg)))
+        .then(() => log("Sample messages added successfully"))
+        .catch(error => log(`Error adding sample messages: ${error}`));
+    } else {
+      log(`Database already has ${existingMessages.length} messages, skipping sample data`);
+    }
+  }).catch(error => log(`Error checking existing messages: ${error}`));
 
   function broadcastMessage(message: any) {
     wss.clients.forEach((client) => {
